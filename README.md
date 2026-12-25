@@ -44,17 +44,30 @@ If something else already uses one of these ports, change it in `.env`.
 
 ## Run it on Kubernetes
 
-You need [minikube](https://minikube.sigs.k8s.io/docs/start/) and [kubectl](https://kubernetes.io/docs/tasks/tools/), and about 2 GB of free memory. On Windows, use Git Bash.
+You need [minikube](https://minikube.sigs.k8s.io/docs/start/), [kubectl](https://kubernetes.io/docs/tasks/tools/) and [Helm](https://helm.sh/docs/intro/install/), and about 2 GB of free memory. On Windows, use Git Bash.
+
+**1. Start a cluster and install [Istio](https://istio.io/latest/docs/overview/what-is-istio/).** It puts a small proxy next to every service, which encrypts and measures the traffic between them.
 
 ```bash
 minikube start --memory 3072
-grep '^JWT_SECRET=' .env > k8s/.env      # copies the secret. Git ignores both files.
-kubectl apply -k k8s
-kubectl -n horizon get pods --watch      # when every pod shows 1/1, press Ctrl+C
-kubectl -n horizon port-forward service/web-app 8080
+helm repo add istio https://blob.istio.io/istio-release/charts
+helm install istio-base istio/base --version 1.32.2 -n istio-system --create-namespace
+helm install istiod istio/istiod --version 1.32.2 -n istio-system --set profile=demo --wait
 ```
 
-Horizon is at http://localhost:8080, as long as the last command runs.
+**2. Start Horizon.** The first line copies the secret from `.env` to `k8s/.env`. Git ignores both files.
+
+```bash
+grep '^JWT_SECRET=' .env > k8s/.env
+kubectl apply -k k8s
+kubectl -n horizon get pods --watch      # when every pod shows 2/2, press Ctrl+C
+```
+
+**3. Open it.** Horizon is at http://localhost:8080, as long as this command runs:
+
+```bash
+kubectl -n horizon port-forward service/web-app 8080
+```
 
 **After a merge**, get the newest images with `kubectl -n horizon rollout restart deployment`. Kubernetes stops the old pods only when the new ones are healthy.
 
