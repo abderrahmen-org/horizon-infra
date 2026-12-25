@@ -1,4 +1,4 @@
-# Checks the Docker Compose file on every pull request, and on every push to main.
+# Checks the Docker Compose file and the Kubernetes files on every pull request, and on every push to main.
 name: CI
 
 on:
@@ -16,3 +16,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Docker Compose file
         run: JWT_SECRET=ci docker compose config --quiet
+      - name: Kubernetes files
+        run: |
+          echo JWT_SECRET=ci > k8s/.env
+          kubectl kustomize k8s > k8s.yaml
+          docker run --rm -i ghcr.io/yannh/kubeconform:v0.8.0 -strict -summary < k8s.yaml
