@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: post-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: post-service }
+  template:
+    metadata:
+      labels: { app: post-service }
+    spec:
+      containers:
+        - name: post-service
+          image: ghcr.io/abderrahmen-org/horizon-post-service:latest
+          ports: [{ containerPort: 3002 }]
+          envFrom:
+            - configMapRef: { name: settings }
+            - secretRef: { name: secret }
+          # Not ready: it gets no requests. Not alive: it is restarted.
+          readinessProbe:
+            httpGet: { path: /health, port: 3002 }
+          livenessProbe:
+            httpGet: { path: /health, port: 3002 }
+          # When this pod is replaced, it keeps answering until Kubernetes has stopped sending it requests.
+          lifecycle:
+            preStop: { sleep: { seconds: 5 } }
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { memory: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: post-service
+spec:
+  selector: { app: post-service }
+  ports: [{ name: http, port: 3002 }]
