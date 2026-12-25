@@ -1,0 +1,37 @@
+# horizon-infra
+
+How we run Horizon, our university social network, and the documents we all work from.
+
+| Repo | What it does |
+|---|---|
+| [horizon-user-service](https://github.com/abderrahmen-org/horizon-user-service) | Accounts, profiles, search and connections |
+| [horizon-post-service](https://github.com/abderrahmen-org/horizon-post-service) | Posts, the news feed, likes, comments and shares |
+| [horizon-feed-service](https://github.com/abderrahmen-org/horizon-feed-service) | Sends new and changed posts to the apps live |
+| [horizon-web-app](https://github.com/abderrahmen-org/horizon-web-app) | The app in the browser |
+| [horizon-mobile-app](https://github.com/abderrahmen-org/horizon-mobile-app) | The app on Android and iPhone |
+| horizon-infra | This repo: running everything, and the documents |
+
+**The documents**
+- [PLANNING.md](docs/PLANNING.md): what we build, how it fits together, who does what, and the five milestones
+- [API.md](docs/API.md): how the apps and the services talk to each other
+- [DESIGN.md](docs/DESIGN.md): how the web app and the mobile app look
+- [Our board](https://github.com/orgs/abderrahmen-org/projects/1): every task and who is on it
+
+## Run everything
+
+You need Git and Docker Desktop. Clone the six repos next to each other in one folder, then start Horizon (on Windows, use Git Bash):
+
+```bash
+for r in infra user-service post-service feed-service web-app mobile-app; do git clone https://github.com/abderrahmen-org/horizon-$r.git; done
+cd horizon-infra
+cp .env.example .env        # then set JWT_SECRET in .env
+docker compose up --build
+```
+
+Open http://localhost:8080. To stop, press Ctrl+C.
+
+After a change in one of the repos, run `docker compose up --build` again: it only rebuilds what changed.
+
+`docker compose down` removes the containers but keeps the data. `docker compose down -v` deletes the data too.
+
+The mobile app doesn't run in Docker. Its [README](https://github.com/abderrahmen-org/horizon-mobile-app) explains how to open it on your phone.
