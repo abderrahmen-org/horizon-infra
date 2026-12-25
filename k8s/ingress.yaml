@@ -1,0 +1,23 @@
+# One address for all of Horizon. Istio's gateway sends everything to the web app,
+# and its nginx passes API and live feed calls on to the services, the same way as with Docker Compose.
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: istio
+spec:
+  controller: istio.io/ingress-controller
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: horizon
+spec:
+  ingressClassName: istio
+  rules:
+    - host: horizon.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: web-app, port: { name: http } }
