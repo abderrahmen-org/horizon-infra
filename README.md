@@ -41,3 +41,15 @@ The mobile app doesn't run in Docker. Its [README](https://github.com/abderrahme
 - Grafana: http://localhost:3000. Sign in with `admin` and `admin`.
 
 If something else already uses one of these ports, change it in `.env`.
+
+## Run it on Kubernetes
+
+You need [minikube](https://minikube.sigs.k8s.io/docs/start/) and [kubectl](https://kubernetes.io/docs/tasks/tools/). On Windows, use Git Bash.
+
+```bash
+minikube start --memory 3072
+grep '^JWT_SECRET=' .env > k8s/.env      # copies the secret. Git ignores both files.
+kubectl apply -k k8s
+```
+
+`minikube stop` keeps the data. `minikube delete` deletes the cluster and the data.

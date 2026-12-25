@@ -1,0 +1,18 @@
+# All of Horizon on Kubernetes. The README explains how to start it with: kubectl apply -k k8s
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: horizon
+
+resources:
+  - namespace.yaml
+
+# Kustomize puts a hash of the values behind both names. So when a value changes, the services restart with the new one.
+configMapGenerator:
+  - name: settings
+    literals:
+      - MONGO_URL=mongodb://mongo:27017
+      - REDIS_URL=redis://redis:6379
+      - USER_SERVICE_URL=http://user-service:3001
+secretGenerator:
+  - name: secret
+    envs: [.env]
