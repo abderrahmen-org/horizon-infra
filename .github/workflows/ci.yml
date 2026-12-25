@@ -1,0 +1,18 @@
+# Checks the Docker Compose file on every pull request, and on every push to main.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Docker Compose file
+        run: JWT_SECRET=ci docker compose config --quiet
