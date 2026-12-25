@@ -53,5 +53,14 @@ services:
       post-service: { condition: service_started, restart: true }
       feed-service: { condition: service_started, restart: true }
 
+  # Only this computer can open it.
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+
 volumes:
   mongo-data:
+  prometheus-data:
