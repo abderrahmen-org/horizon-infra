@@ -53,5 +53,19 @@ services:
       post-service: { condition: service_started, restart: true }
       feed-service: { condition: service_started, restart: true }
 
+  # Only this computer can open these two, because Grafana starts with a password that everyone knows.
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    volumes: ["./monitoring/grafana/datasource.yml:/etc/grafana/provisioning/datasources/horizon.yml:ro"]
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3000}:3000"]
+
 volumes:
   mongo-data:
+  prometheus-data:

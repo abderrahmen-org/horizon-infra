@@ -35,3 +35,9 @@ After a change in one of the repos, run `docker compose up --build` again: it on
 `docker compose down` removes the containers but keeps the data. `docker compose down -v` deletes the data too.
 
 The mobile app doesn't run in Docker. Its [README](https://github.com/abderrahmen-org/horizon-mobile-app) explains how to open it on your phone.
+
+**The numbers:** Prometheus collects them from the services, and Grafana draws them. Both only open on the computer they run on.
+- Prometheus: http://localhost:9090. Under **Status > Target health**, it shows which services it can read.
+- Grafana: http://localhost:3000. Sign in with `admin` and `admin`.
+
+If something else already uses one of these ports, change it in `.env`.
