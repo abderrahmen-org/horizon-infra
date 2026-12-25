@@ -7,6 +7,7 @@ resources:
   - namespace.yaml
   - mongo.yaml
   - redis.yaml
+  - user-service.yaml
 
 # Kustomize puts a hash of the values behind both names. So when a value changes, the services restart with the new one.
 configMapGenerator:
