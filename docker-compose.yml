@@ -1,0 +1,57 @@
+# Runs all of Horizon on one computer. Clone the six repos next to each other first.
+name: horizon-social
+
+x-service-env: &service-env
+  MONGO_URL: mongodb://mongo:27017
+  REDIS_URL: redis://redis:6379
+  JWT_SECRET: ${JWT_SECRET:?copy .env.example to .env and set JWT_SECRET}
+
+services:
+  mongo:
+    image: mongo:7
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      retries: 5
+
+  user-service:
+    build: ../horizon-user-service
+    environment: *service-env
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  post-service:
+    build: ../horizon-post-service
+    environment:
+      <<: *service-env
+      USER_SERVICE_URL: http://user-service:3001
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  feed-service:
+    build: ../horizon-feed-service
+    environment: *service-env
+    depends_on:
+      redis: { condition: service_healthy }
+
+  web-app:
+    build: ../horizon-web-app
+    ports: ["${WEB_PORT:-8080}:8080"]
+    # nginx looks up the services' addresses only when it starts, so restart it whenever one of them is rebuilt.
+    depends_on:
+      user-service: { condition: service_started, restart: true }
+      post-service: { condition: service_started, restart: true }
+      feed-service: { condition: service_started, restart: true }
+
+volumes:
+  mongo-data:
