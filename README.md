@@ -74,6 +74,12 @@ Then add the line `127.0.0.1 horizon.local` to your hosts file, as an administra
 
 Now Horizon is at http://horizon.local.
 
-**After a merge**, get the newest images with `kubectl -n horizon rollout restart deployment`. Kubernetes stops the old pods only when the new ones are healthy.
+**After a merge**, get the newest images. Kubernetes stops the old pods only when the new ones are healthy:
+
+```bash
+kubectl -n horizon rollout restart deployment user-service post-service feed-service web-app
+```
+
+This names our four services and leaves Redis alone, because Redis forgets who signed out when it restarts.
 
 `minikube stop` keeps the data. `minikube delete` deletes the cluster and the data.
