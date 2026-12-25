@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: feed-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: feed-service }
+  template:
+    metadata:
+      labels: { app: feed-service }
+    spec:
+      containers:
+        - name: feed-service
+          image: ghcr.io/abderrahmen-org/horizon-feed-service:latest
+          ports: [{ containerPort: 3003 }]
+          envFrom:
+            - configMapRef: { name: settings }
+            - secretRef: { name: secret }
+          # Not ready: it gets no requests. Not alive: it is restarted.
+          readinessProbe:
+            httpGet: { path: /health, port: 3003 }
+          livenessProbe:
+            httpGet: { path: /health, port: 3003 }
+          # When this pod is replaced, it keeps answering until Kubernetes has stopped sending it requests.
+          lifecycle:
+            preStop: { sleep: { seconds: 5 } }
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { memory: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: feed-service
+spec:
+  selector: { app: feed-service }
+  ports: [{ name: http, port: 3003 }]
