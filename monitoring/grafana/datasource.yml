@@ -1,0 +1,8 @@
+# Connects Grafana to Prometheus when it starts, so nobody has to do that by hand.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    url: http://prometheus:9090
+    isDefault: true
