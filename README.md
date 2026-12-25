@@ -44,12 +44,18 @@ If something else already uses one of these ports, change it in `.env`.
 
 ## Run it on Kubernetes
 
-You need [minikube](https://minikube.sigs.k8s.io/docs/start/) and [kubectl](https://kubernetes.io/docs/tasks/tools/). On Windows, use Git Bash.
+You need [minikube](https://minikube.sigs.k8s.io/docs/start/) and [kubectl](https://kubernetes.io/docs/tasks/tools/), and about 2 GB of free memory. On Windows, use Git Bash.
 
 ```bash
 minikube start --memory 3072
 grep '^JWT_SECRET=' .env > k8s/.env      # copies the secret. Git ignores both files.
 kubectl apply -k k8s
+kubectl -n horizon get pods --watch      # when every pod shows 1/1, press Ctrl+C
+kubectl -n horizon port-forward service/web-app 8080
 ```
+
+Horizon is at http://localhost:8080, as long as the last command runs.
+
+**After a merge**, get the newest images with `kubectl -n horizon rollout restart deployment`. Kubernetes stops the old pods only when the new ones are healthy.
 
 `minikube stop` keeps the data. `minikube delete` deletes the cluster and the data.
