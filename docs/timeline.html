@@ -102,6 +102,13 @@ details li { padding: 6px 0; }
 #close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -10px 0 0; border-radius: 50%; color: var(--slate); background: none; }
 #close:hover { background: var(--ground); }
 #close svg { width: 20px; height: 20px; }
+#card .ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
+.ask small { flex: 1 1 200px; font-size: 15px; color: var(--slate); }
+#copy { min-height: 44px; padding: 8px 20px; border-radius: 22px; font-weight: 600; color: #fff; background: var(--cobalt); }
+#copy:hover { filter: brightness(.92); }
+#card details { margin-top: 12px; }
+#card summary { display: inline-grid; grid-template-columns: auto 18px; color: var(--cobalt); }
+#card pre { margin: 8px 0 0; padding: 14px; border-radius: 12px; font: 400 14px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--ground); }
 
 @media (max-width: 900px) {
   .row { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 14px 10px; }
@@ -148,7 +155,7 @@ details li { padding: 6px 0; }
 </div></header>
 <main hidden>
   <h2>Progress by person</h2>
-  <p>One square is one card. Press it to see what it waits for.</p>
+  <p>One square is one card. Press it to see what it waits for, and to copy its prompt.</p>
   <a class="skip" href="#waits">Skip the cards</a>
   <ul id="legend"></ul>
   <div id="team" style="border:0;margin:0;padding:0"></div>
@@ -193,6 +200,60 @@ function plan({ issues, pulls, working, links }) {
     c.state = c.closed ? 'done' : inReview.has(c.id) ? 'now' : c.heldBy.length ? 'blocked' : working.includes(c.id) ? 'now' : c.waiting ? 'later' : 'ready';
   }
   return cards;
+}
+const PICTURES = {"web-app#6":"web-sign-up.png","web-app#7":"web-sign-in.png","web-app#8":"web-feed.png (Sign out, at the top right)","web-app#9":"web-feed.png (the bar at the top)","web-app#10":"skies.png, web-feed.png, web-profile.png","web-app#11":"web-people.png","web-app#12":"web-people.png, web-profile.png","web-app#13":"web-profile.png, web-my-profile.png","web-app#14":"web-edit-profile.png","web-app#15":"web-feed.png","web-app#16":"web-feed.png (at the top of the sheet)","web-app#17":"web-comments.png (a red heart means that I like the post)","web-app#18":"web-comments.png","web-app#19":"web-share.png, web-feed.png (how a shared post looks)","web-app#20":"web-feed.png (the small sign \"Live\")","web-app#21":"web-small-screen.png","mobile-app#6":"mobile-sign-up.png, mobile-sign-in.png","mobile-app#7":"mobile-my-profile.png (Sign out, at the top right)","mobile-app#8":"mobile-feed.png (the tabs at the bottom)","mobile-app#9":"skies.png, mobile-feed.png, mobile-profile.png","mobile-app#10":"mobile-people.png","mobile-app#11":"mobile-profile.png, mobile-my-profile.png, mobile-edit-profile.png","mobile-app#12":"mobile-feed.png","mobile-app#13":"mobile-new-post.png","mobile-app#14":"mobile-post.png, mobile-share.png","mobile-app#15":"mobile-feed.png (the small sign \"Live\")"};
+// The prompt of a card: build it with me, or explain it when it is finished.
+function promptFor(c) {
+  const [repo, n] = c.id.split('#'), name = 'horizon-' + repo, full = ORG + '/' + name, pictures = PICTURES[c.id];
+  if (c.closed) return [
+    'Explain a finished card of Horizon to me, so that I can present it. Horizon is the social network that four of us build for our university.',
+    '', 'The card: "' + c.title + '"', c.url, '',
+    '1. Read the card and its story, and find its commits and pull requests in https://github.com/' + full + '. If the repo is not on this computer yet, clone it.',
+    '2. Explain in simple words what was built, how it works and why it was done this way. Show me the lines that matter most.',
+    '3. Then ask me five questions about it, one at a time, like our professor would. Correct my answers.',
+    '', "Don't change any file.",
+  ].join('\n');
+  const whose = { Everyone: 'It belongs to all four of us.', 'Nobody yet': 'Nobody has this card yet. Ask me whether I take it.' }[c.owner] ?? 'It belongs to ' + c.owner + ' (' + PEOPLE.find((p) => p.name === c.owner).part + "). If that isn't me, stop and tell me.";
+  return [
+    'Build one card of Horizon with me. Horizon is the social network that four of us build for our university, in six public repos: https://github.com/' + ORG,
+    '', 'The card: "' + c.title + '"', c.url, whose,
+    ...(c.needs.length ? ['', 'It waits for these cards. If one of them is still open, stop and tell me whom to ask:', ...c.needs.map((b) => '- "' + b.title + '" (' + b.owner + '): ' + b.url)] : []),
+    '', 'Do the steps in order. When something needs me (installing, signing in, a choice), stop and tell me exactly what to do. On Windows, run the commands in Git Bash.',
+    '', '1. MY SETUP',
+    '- Run "gh auth status". I must be signed in with my own account, and the scopes must include "project". If not, I run this myself: gh auth refresh -h github.com -s project',
+    '- Our six repos are next to each other in one folder. Clone the ones that are missing from https://github.com/' + ORG + ': horizon-infra, horizon-user-service, horizon-post-service, horizon-feed-service, horizon-web-app, horizon-mobile-app.',
+    '- In ' + name + ", git must have my own full name and my private GitHub address, for this repo only. Ask me how I write my name. This prints the address: gh api user --jq '\"\\(.id)+\\(.login)@users.noreply.github.com\"'",
+    '', '2. READ FIRST',
+    '- The card and its story: gh issue view ' + n + ' --repo ' + full,
+    '- PLANNING.md, API.md and DESIGN.md in horizon-infra/docs. Update main first.',
+    ...(pictures ? ['- The pictures in horizon-infra/docs/screens: ' + pictures + '. Open them with your tool for reading images and tell me what you see. My screen must look like them, but without the made-up people and posts.'] : []),
+    '', '3. START',
+    '- Put my name on the card: gh issue edit ' + n + ' --repo ' + full + ' --add-assignee "@me"',
+    '- Move it to In progress (see below), update main and create a branch. If this card already has a branch or a pull request, continue there.',
+    '', '4. BUILD IT WITH ME',
+    '- Tell me in simple words how you would build it. When there is more than one good way, let me choose.',
+    '- Build it in small steps, with tests. After each step, run the tests, show me the change and explain what it does, how it works and why. Commit only when I say yes: one idea per commit, with a short message that ends with the number of the card, like "feat: ... (#' + n + ')".',
+    ...(pictures ? [repo === 'mobile-app' ? '- I open the app on my phone and give you a screenshot. Compare it with the pictures: colors, sizes, spaces and words. Fix what is different.' : '- Open the app in a window of 1280 x 800 (390 x 844 for web-small-screen.png) and compare it with the pictures: colors, sizes, spaces and words. Fix what is different.'] : []),
+    '- Let me try the result myself.',
+    '', '5. PUSH',
+    '- Push the branch and open a pull request with "Closes #' + n + '" in its description.',
+    '- UPDATE THE CARD AFTER EVERY PUSH: I am the assignee, the column is right (In progress while I work on it, Review once the pull request is ready), and the pull request is linked. Wait a minute, check the card with the command below, and show me the line it prints.',
+    '- Remind me to ask a teammate for a review. A teammate merges it, not me and not you. After the merge, check the card again: it must say Done, with my name on it.',
+    '', 'To move the card:',
+    "    gh project item-list 1 --owner " + ORG + " --limit 500 --format json --jq '.items[] | select(.content.url == \"" + c.url + "\") | .id'",
+    '    gh project item-edit --project-id PVT_kwDOFkQ9Uc4BxG-l --field-id PVTSSF_lADOFkQ9Uc4BxG-lzhvAhN0 --id <id from the first command> --single-select-option-id <column>',
+    '  Columns: In progress = 47fc9ee4, Review = 65fb6364',
+    'To check the card:',
+    '    gh issue view ' + n + ' --repo ' + full + " --json title,assignees,projectItems,closedByPullRequestsReferences --jq '\"\\(.title) | assignee: \\([.assignees[].login] | join(\", \")) | column: \\([.projectItems[].status.name] | join(\", \")) | pull request: \\([.closedByPullRequestsReferences[].url] | join(\", \"))\"'",
+    '', 'RULES',
+    "- I answer for every line of this card, so don't move on until I understand the change.",
+    "- Write the code new, together with me. Don't copy it from another project.",
+    '- Work only on this card. If you see another problem, tell me instead of fixing it.',
+    "- If the card needs something that API.md or DESIGN.md doesn't say, we change the document first, in a pull request of its own.",
+    '- The repos are public. Never commit .env files, passwords or tokens. Never change commits that already exist, and never force-push.',
+    '- A commit message is one line, with nothing below it. The description of the pull request has three parts and nothing else: what changed, how I tried it, and "Closes #' + n + '".',
+    '', 'Start with step 1.',
+  ].join('\n');
 }
 </script>
 <script>
@@ -314,6 +375,9 @@ function plan({ issues, pulls, working, links }) {
     const list = (l) => names(l.map((x) => `${link(x)} (${esc(x.owner)})`));
     box.innerHTML = `<header><span class="tile ${c.state}">${icon(c.state)}</span><div><h3>${link(c)}</h3><p>${esc(c.owner)}, ${esc(c.stage)}. ${STATES[c.state]}.</p></div><button type="button" id="close" aria-label="Close">${icon('x')}</button></header>
       ${c.needs.length ? `<p><b>Waits for:</b> ${list(c.needs)}</p>` : ''}${c.after.length ? `<p><b>${wait(c.frees.size)} for this one,</b> first: ${list(c.after)}</p>` : ''}`;
+    const use = c.closed ? 'It explains this finished card, so that you can present it.' : c.needs.length ? 'This card still waits. The prompt checks that first.' : 'It builds this card with you, step by step.';
+    box.querySelector('header').insertAdjacentHTML('afterend', `<div class="ask"><button type="button" id="copy">Copy the prompt</button><small>${use}</small></div>`);
+    box.insertAdjacentHTML('beforeend', `<details><summary>Read the prompt${icon('down')}</summary><pre>${esc(promptFor(c))}</pre></details>`);
     if (c.id === before) return; // an update does not move the page
     const square = document.querySelector('button.tile[aria-pressed=true]');
     square.style.scrollMargin = `16px 0 ${box.offsetHeight + 32}px`; // stays in sight above the panel
@@ -344,6 +408,12 @@ function plan({ issues, pulls, working, links }) {
     if (!e.detail) $('card').querySelector('a').focus(); // pressed with the keyboard
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  document.addEventListener('click', async ({ target }) => {
+    if (target.id !== 'copy') return;
+    const text = $('card').querySelector('pre');
+    try { await navigator.clipboard.writeText(text.textContent); target.textContent = 'Copied'; }
+    catch { text.parentElement.open = true; getSelection().selectAllChildren(text); target.textContent = 'Press Ctrl+C'; }
+  });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !(Date.now() - data?.at < 60000)) refresh(); });
   // Every open page asks at the start of the same minute, so everyone sees a change at the same moment.
   // shortcut: GitHub answers 10 searches a minute for each network, so for 10 open pages there, or 5 when there are more than 100 cards.
