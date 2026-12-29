@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 const rules = readFileSync(process.argv[2] ?? new URL('timeline.html', import.meta.url), 'utf8').match(/<script id="rules">([\s\S]*?)<\/script>/)[1];
-const { plan, cardsIn } = new Function(`${rules}; return { plan, cardsIn };`)();
+const { plan, cardsIn, promptFor } = new Function(`${rules}; return { plan, cardsIn, promptFor };`)();
 
 const card = (id, label, more = {}) => ({ id, title: id, labels: [label], stage: 'M1', closed: null, waiting: 0, ...more });
 const read = (issues, links = {}, more = {}) => {
@@ -52,4 +52,15 @@ test('two cards that wait for each other do not stop the page', () => {
 });
 test('GitHub says it waits, but the page does not know for what yet', () => {
   assert.equal(read([card('web-app#1', 'web', { waiting: 1 })])['web-app#1'].state, 'later');
+});
+test('the prompt of an open card names the card, its picture and the open cards before it', () => {
+  const c = read([card('user-service#11', 'back-end', { url: 'https://github.com/x/11' }), card('web-app#6', 'web', { url: 'https://github.com/x/6' })], { 'web-app#6': ['user-service#11'] });
+  const text = promptFor(c['web-app#6']);
+  for (const part of ['"web-app#6"\nhttps://github.com/x/6', 'Closes #6', 'web-sign-up.png', '- "user-service#11" (Mohamed Z.): https://github.com/x/11']) assert.ok(text.includes(part), part);
+  assert.ok(!promptFor(c['user-service#11']).includes('It waits for'));
+});
+test('the prompt of a finished card only explains it', () => {
+  const text = promptFor(read([card('infra#1', 'devops', { closed: '2026-12-28T10:00:00Z' })])['infra#1']);
+  assert.match(text, /^Explain a finished card/);
+  assert.doesNotMatch(text, /gh issue edit|Closes/);
 });
