@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horizon timeline</title>
+<meta name="description" content="How far the Horizon team is, who can start what, and who waits for whom.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231c55bd'/%3E%3Cpath d='M8 19a8 8 0 0 1 16 0z' fill='%23ffb238'/%3E%3Cpath d='M6 23.5h20' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap">
+<style>
+/* Colors, skies and font come from DESIGN.md. */
+:root { --ink: #101b33; --slate: #55617a; --line: #e4e9f2; --edge: #8792a8; --ground: #f1f4fa; --cobalt: #2457c5; --soft: #e8effd; --sun: #ffb238; --rose: #ffd6de; --wine: #8c2148; --top: #1c55bd; --mid: #3a7ddb; --low: #bfe0ff; color-scheme: light; background: var(--ground); }
+* { box-sizing: border-box; min-width: 0; }
+body, h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+body { font: 400 16px/1.5 Lexend, system-ui, sans-serif; color: var(--ink); background: var(--ground); overflow-x: clip; }
+h1, h2, h3, b { font-weight: 600; }
+h1, h2, h3 { line-height: 1.2; letter-spacing: -.01em; }
+ul, ol { list-style: none; }
+a { color: var(--cobalt); text-underline-offset: 3px; }
+button { font: inherit; border: 0; cursor: pointer; }
+svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
+
+.sky { overflow: hidden; color: #fff; background: linear-gradient(to top, var(--low) 24px, var(--mid) 70px, var(--top) 126px); } /* the light stays below the text */
+.sky > div { position: relative; width: min(100% - 40px, 1088px); margin-inline: auto; padding: 24px 0 112px; }
+.sky a { color: #fff; }
+.sky :focus-visible { outline-color: #fff; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; }
+.brand svg { width: 27px; height: 27px; stroke: none; }
+h1 { margin-top: 24px; font-size: clamp(30px, 4.2vw, 46px); line-height: 1.1; }
+#next { max-width: 38em; margin-top: 10px; font-size: 18px; }
+#checked { margin-top: 8px; font-size: 15px; }
+.campus { position: absolute; right: 0; bottom: 24px; width: min(420px, 46%); overflow: visible; stroke: none; }
+
+main { position: relative; width: min(100%, 1200px); margin: -24px auto 0; padding: 34px clamp(20px, 5vw, 56px) 64px; border-radius: 24px 24px 0 0; background: #fff; }
+h2 { font-size: 26px; }
+h3 { font-size: 18px; }
+h2 + p { margin-top: 6px; color: var(--slate); }
+main > div { margin-top: 48px; padding-top: 36px; border-top: 1px solid var(--line); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
+
+.tile { position: relative; display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border-radius: 8px; }
+.tile svg { width: 15px; height: 15px; }
+.done { color: #fff; background: var(--cobalt); }
+.now { color: var(--ink); background: var(--sun); }
+.ready { color: var(--cobalt); background: #fff; box-shadow: inset 0 0 0 2px; }
+.later { color: var(--slate); background: var(--line); }
+.blocked { color: var(--wine); background: var(--rose); }
+button.tile { scroll-margin: 16px 0 300px; } /* keeps the pressed square above the panel */
+button.tile:hover { z-index: 1; filter: brightness(.94); }
+button.tile[aria-pressed=true] { outline: 3px solid var(--ink); outline-offset: 2px; }
+.off { opacity: .22; }
+.tip { display: none; position: absolute; z-index: 2; bottom: calc(100% + 8px); left: 50%; translate: -50%; width: max-content; max-width: 230px; padding: 8px 12px; border-radius: 10px; font-size: 14px; line-height: 1.35; color: #fff; background: var(--ink); pointer-events: none; }
+.tile:hover .tip, .tile:focus-visible .tip { display: block; }
+.cell:last-of-type .tip { left: auto; right: 0; translate: none; }
+
+.skip { position: absolute; }
+.skip:not(:focus) { clip-path: inset(50%); }
+#legend { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 18px; }
+#legend li { display: flex; align-items: center; gap: 9px; }
+.row { display: grid; grid-template-columns: 196px repeat(var(--n), minmax(0, 1fr)); gap: 12px 18px; padding: 20px 0; border-top: 1px solid var(--line); }
+.stages { margin-top: 22px; border: 0; padding-bottom: 14px; font-size: 14px; line-height: 1.35; }
+.stages div { display: flex; flex-direction: column; gap: 4px; }
+.stages span { margin-top: auto; color: var(--slate); }
+.bar { display: block; height: 6px; border-radius: 3px; background: linear-gradient(var(--cobalt) 0 0) 0 / calc(var(--p) * 100%) 100% no-repeat var(--line); }
+.who { display: flex; gap: 12px; grid-row: span 2; }
+.who p { font-size: 14px; line-height: 1.4; color: var(--slate); }
+.who p b { color: var(--ink); }
+.face { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; font-weight: 600; font-size: 15px; }
+.cell { display: flex; flex-wrap: wrap; align-content: start; gap: 4px; }
+.cell > span { display: none; }
+.say { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.say span { display: flex; align-items: center; gap: 7px; }
+.say svg { width: 15px; height: 15px; flex: none; }
+.say .free { color: var(--cobalt); font-weight: 500; }
+.say .held { color: var(--wine); font-weight: 500; }
+
+.waits { margin-top: 14px; }
+.waits > * { border-top: 1px solid var(--line); padding: 14px 0; }
+.waits > :first-child { border: 0; }
+summary { cursor: pointer; list-style: none; display: grid; grid-template-columns: 1fr auto 18px; gap: 0 12px; align-items: center; }
+summary::-webkit-details-marker { display: none; }
+summary > svg { width: 18px; height: 18px; color: var(--slate); }
+[open] > summary > svg { rotate: 180deg; }
+summary small { grid-column: 1 / -1; font-size: 15px; color: var(--slate); }
+details ul { margin-top: 10px; font-size: 15px; }
+details li { padding: 6px 0; }
+.steps li { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: end; padding: 12px 0; }
+.steps small { display: block; font-size: 15px; color: var(--slate); }
+.steps b { font-size: 20px; }
+.steps .bar { grid-column: 1 / -1; height: 10px; border-radius: 0 4px 4px 0; background-color: transparent; }
+#news h3 { margin-top: 22px; }
+#news > ul > li { padding: 6px 0; }
+#news summary { display: inline-grid; grid-template-columns: auto 18px; }
+
+#card { position: fixed; z-index: 3; left: 50%; bottom: 16px; translate: -50%; width: min(100% - 24px, 680px); max-height: 46vh; overflow: auto; padding: 18px 20px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 16px 50px rgb(5 12 35 / .28); }
+#card header { display: flex; gap: 12px; align-items: start; }
+#card header div { flex: 1; }
+#card p { margin-top: 10px; }
+#card header p { margin-top: 2px; font-size: 15px; color: var(--slate); }
+#close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -10px 0 0; border-radius: 50%; color: var(--slate); background: none; }
+#close:hover { background: var(--ground); }
+#close svg { width: 20px; height: 20px; }
+
+@media (max-width: 900px) {
+  .row { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 14px 10px; }
+  .stages > span { display: none; }
+  .who, .say { grid-column: 1 / -1; }
+  .two { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  .campus { width: 100%; max-width: 380px; }
+  .row { grid-template-columns: 1fr; gap: 10px; }
+  .stages { gap: 14px; }
+  .stages div { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }
+  .stages .bar { grid-column: 1 / -1; }
+  .cell { gap: 6px; padding-left: 42px; position: relative; }
+  .cell > span { display: block; position: absolute; left: 0; top: 9px; font-weight: 500; color: var(--slate); }
+  .cell:not(:has(button)) { display: none; }
+  .cell .tile { width: 40px; height: 40px; border-radius: 11px; }
+  .cell .tile svg { width: 19px; height: 19px; }
+  .cell .tip { display: none !important; } /* a press shows the card instead */
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="done" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="now" viewBox="0 0 24 24"><path d="M21.2 6.8a1 1 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8L2 21.4a.5.5 0 0 0 .6.6L7 20.7a2 2 0 0 0 .8-.5z"/></symbol>
+  <symbol id="ready" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
+  <symbol id="later" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="4"/></symbol>
+  <symbol id="blocked" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="4"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</svg>
+<header class="sky"><div>
+  <svg class="campus" viewBox="0 0 520 100" aria-hidden="true">
+    <circle cx="180" cy="34" r="36" fill="#ffe9b8"/>
+    <path fill="color-mix(in srgb, var(--low) 60%, var(--mid))" d="M-60 100C10 74 90 68 150 82S262 58 334 74 470 66 580 100Z"/>
+    <g fill="color-mix(in srgb, var(--mid) 72%, var(--top))"><circle cx="26" cy="86" r="14"/><circle cx="48" cy="80" r="19"/><path d="M72 66h26v-8h24v8h42v34H72z"/><path d="M176 60h14a30 30 0 0 1 28-29V20h4v11a30 30 0 0 1 28 29h14v40h-88z"/><path d="M284 30l15-22 15 22v70h-30z"/><path d="M328 52h70v14h50v34H328z"/><circle cx="470" cy="84" r="16"/><circle cx="496" cy="78" r="21"/></g>
+    <circle fill="#ffe9b8" cx="299" cy="44" r="7"/>
+  </svg>
+  <p class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15.5a8 8 0 0 1 16 0z" fill="#ffb238"/><path d="M2 20h20" stroke="#fff" stroke-width="2.6"/></svg>Horizon</p>
+  <h1 id="title">Team timeline</h1>
+  <p id="next"></p>
+  <p id="checked" role="status">Reading the cards from GitHub…</p>
+</div></header>
+<main hidden>
+  <h2>Progress by person</h2>
+  <p>One square is one card. Press it to see what it waits for.</p>
+  <a class="skip" href="#waits">Skip the cards</a>
+  <ul id="legend"></ul>
+  <div id="team" style="border:0;margin:0;padding:0"></div>
+  <div class="two">
+    <section><h2>Who waits for whom</h2><div class="waits" id="waits"></div></section>
+    <section><h2>What the team needs first</h2><p>The number says how many cards come after this one.</p><ol class="steps" id="steps"></ol></section>
+  </div>
+  <div id="news"></div>
+</main>
+<aside id="card" aria-label="The card you pressed" aria-live="polite" hidden></aside>
+
+<script id="rules">
+const ORG = 'abderrahmen-org';
+const PEOPLE = [
+  { name: 'Abderrahmen', part: 'DevOps and live feed', login: 'AbderrahmenB19', labels: ['devops', 'live-feed'], face: ['#ffe9b8', '#7a5200'] },
+  { name: 'Mohamed Z.', part: 'Back-end', login: 'mohamedalizorgui', labels: ['back-end'], face: ['#cdebe6', '#11534f'] },
+  { name: 'Bouthayna', part: 'Web app', login: 'bouthayna-mejdi', labels: ['web'], face: ['#ffdccb', '#8f3420'] },
+  { name: 'Mohamed', part: 'Mobile app and monitoring', labels: ['mobile', 'monitoring'], face: ['#c9f0f7', '#0e5a6e'] },
+  { name: 'Everyone', part: 'The whole team', labels: ['team'], face: ['#cfe5ff', '#1c4e96'] },
+  { name: 'Nobody yet', part: 'Needs an owner', labels: [], face: ['#e4e9f2', '#101b33'] },
+];
+const nameOf = (login) => PEOPLE.find((p) => login && p.login === login)?.name;
+
+// The cards that a pull request names: "Closes #5", "Part of abderrahmen-org/horizon-infra#34".
+const cardsIn = (text, repo) => [...(text ?? '').matchAll(/(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|part of):?\s+(?:[\w-]+\/horizon-([\w-]+))?#(\d+)/gi)].map((m) => `${m[1] ?? repo}#${m[2]}`);
+
+// Gives every card its owner, its state, and the cards before and after it.
+function plan({ issues, pulls, working, links }) {
+  const cards = issues.map((i) => ({ ...i, owner: nameOf(i.login) ?? PEOPLE.find((p) => p.labels.some((l) => i.labels.includes(l)))?.name ?? 'Nobody yet', after: [] }));
+  const by = new Map(cards.map((c) => [c.id, c])), inReview = new Set(pulls.flatMap((p) => p.cards));
+  for (const c of cards) {
+    c.needs = c.closed ? [] : (links[c.id] ?? []).map((id) => by.get(id)).filter((b) => b && !b.closed);
+    for (const b of c.needs) b.after.push(c);
+  }
+  const walk = (c, way, seen = new Set()) => { for (const d of c[way]) if (!seen.has(d)) { seen.add(d); walk(d, way, seen); } return seen; };
+  // The teammates' cards that hold this one up, also through earlier cards of the same person.
+  const held = (c, seen = new Set()) => c.needs.flatMap((b) => { if (seen.has(b)) return []; seen.add(b); return b.owner === c.owner ? held(b, seen) : [b]; });
+  for (const c of cards) {
+    c.frees = walk(c, 'after');
+    c.chain = walk(c, 'needs');
+    c.heldBy = held(c);
+    c.state = c.closed ? 'done' : inReview.has(c.id) ? 'now' : c.heldBy.length ? 'blocked' : working.includes(c.id) ? 'now' : c.waiting ? 'later' : 'ready';
+  }
+  return cards;
+}
+</script>
+<script>
+{
+  // What every card waits for, as on GitHub. The page asks GitHub again for a card whose count changed.
+  const LINKS = {"infra#36":["infra#35"],"infra#37":["infra#36","infra#34"],"infra#38":["web-app#20","infra#37"],"infra#39":["infra#35"],"infra#40":["infra#38"],"infra#41":["infra#37"],"infra#42":["infra#38","infra#41"],"infra#44":["post-service#16","user-service#20"],"infra#45":["infra#44","infra#43"],"infra#46":["infra#45"],"infra#47":["infra#45"],"infra#48":["feed-service#4","infra#45"],"infra#49":["infra#47"],"infra#50":["post-service#10"],"infra#51":["infra#46","infra#47"],"user-service#11":["user-service#10","user-service#9"],"user-service#12":["user-service#11"],"user-service#13":["user-service#12"],"user-service#14":["user-service#13"],"user-service#15":["user-service#13"],"user-service#16":["user-service#15"],"user-service#17":["user-service#13"],"user-service#18":["user-service#13"],"user-service#19":["user-service#18"],"user-service#20":["user-service#12"],"user-service#21":["user-service#18"],"user-service#22":["user-service#21"],"user-service#23":["mobile-app#18","web-app#24"],"user-service#24":["user-service#15"],"post-service#7":["user-service#14"],"post-service#8":["post-service#7"],"post-service#9":["user-service#19"],"post-service#10":["post-service#9","post-service#8"],"post-service#11":["post-service#8"],"post-service#12":["post-service#8"],"post-service#13":["post-service#8"],"post-service#14":["post-service#13"],"post-service#15":["post-service#9","post-service#8"],"post-service#16":["post-service#8","user-service#20"],"post-service#17":["post-service#10"],"feed-service#2":["user-service#14"],"feed-service#3":["post-service#15","feed-service#2"],"feed-service#4":["infra#44","feed-service#3"],"web-app#6":["user-service#11","web-app#5"],"web-app#7":["user-service#12","web-app#5"],"web-app#8":["user-service#15","user-service#14","web-app#7"],"web-app#9":["web-app#8"],"web-app#11":["user-service#17"],"web-app#12":["user-service#18","web-app#11"],"web-app#13":["user-service#16"],"web-app#14":["user-service#15","web-app#13"],"web-app#15":["post-service#10"],"web-app#16":["post-service#8","web-app#15"],"web-app#17":["post-service#11","web-app#15"],"web-app#18":["post-service#12","web-app#15"],"web-app#19":["post-service#13","web-app#15"],"web-app#20":["post-service#15","feed-service#3","web-app#15"],"web-app#21":["web-app#14","web-app#15"],"web-app#22":["web-app#20","web-app#19","web-app#18","web-app#17","web-app#16","web-app#14","web-app#12","web-app#8"],"web-app#23":["web-app#20","post-service#17"],"web-app#24":["web-app#12","user-service#22"],"web-app#25":["web-app#14","user-service#24"],"mobile-app#6":["user-service#12","mobile-app#5"],"mobile-app#7":["user-service#15","user-service#14","mobile-app#6"],"mobile-app#8":["mobile-app#7"],"mobile-app#10":["user-service#18","user-service#17","mobile-app#8"],"mobile-app#11":["user-service#16","mobile-app#12"],"mobile-app#12":["post-service#10","mobile-app#8"],"mobile-app#13":["post-service#8","mobile-app#12"],"mobile-app#14":["post-service#13","post-service#12","post-service#11","mobile-app#12"],"mobile-app#15":["post-service#15","feed-service#3","mobile-app#12"],"mobile-app#16":["mobile-app#15"],"mobile-app#17":["mobile-app#12","post-service#17"],"mobile-app#18":["mobile-app#10","user-service#22"],"mobile-app#19":["mobile-app#11","user-service#24"]};
+  const STATES = { done: 'Done', now: 'Being worked on', ready: 'Can start now', later: 'After their own earlier card', blocked: 'Waiting for a teammate' };
+  const SKIES = ['0b1130 1b2559 3b4b93', '071c2b 0f4350 2f8079', '33418f 85609f ffb48a', '1c55bd 3a7ddb bfe0ff', '0f659f 1f86bd b5eaf4', '2866b0 4d86c4 ffe0a0', '472d80 a8447f ff9e6b', '1a1650 46298a 9a62c4'];
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt()};`);
+  const icon = (name) => `<svg aria-hidden="true"><use href="#${name}"/></svg>`;
+  const some = (n) => `${n} card${n === 1 ? '' : 's'}`;
+  const wait = (n) => `${some(n)} wait${n === 1 ? 's' : ''}`;
+  const names = (list) => new Intl.ListFormat('en').format(new Set(list));
+  const link = (c) => `<a href="${esc(c.url)}">${esc(c.title)}</a>`;
+  const when = (time, how) => new Date(time).toLocaleString('en-GB', how);
+  const day = (time) => when(time, { weekday: 'long', day: 'numeric', month: 'long' });
+  let data, cards = [], picked, boardIsPublic = true;
+  try { data = JSON.parse(localStorage.horizonTimeline); } catch { /* first visit, or no storage */ }
+
+  const get = async (path) => {
+    const r = await fetch('https://api.github.com/' + path);
+    if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
+    return r.json();
+  };
+  const search = async (what) => {
+    const all = [];
+    for (let page = 1; ; page++) {
+      const r = await get(`search/issues?advanced_search=true&per_page=100&sort=created&order=asc&page=${page}&q=${encodeURIComponent(`org:${ORG} ${what}`)}`);
+      if (r.incomplete_results) throw new Error('GitHub sent only a part');
+      all.push(...r.items);
+      if (!r.items.length || all.length >= r.total_count) return all;
+    }
+  };
+  const repo = (i) => i.repository_url.split('/horizon-').pop();
+  const idOf = (i) => `${repo(i)}#${i.number}`;
+
+  async function read() {
+    // One question for the cards and the open pull requests, because GitHub limits the searches of each network.
+    const all = await search('(is:issue OR is:pr) -is:merged -label:epic -label:story');
+    const issues = all.filter((i) => !i.pull_request), pulls = all.filter((i) => i.pull_request && i.state === 'open');
+    if (!issues.length) throw new Error('GitHub sent no cards');
+    // The board's columns, while the board is public. GitHub gives them only 60 times an hour, so not every minute.
+    let { working = [], boardAt = 0 } = data ?? {};
+    if (boardIsPublic && Date.now() - boardAt > 5 * 60000) {
+      boardAt = Date.now();
+      working = await get(`orgs/${ORG}/projectsV2/1/items?per_page=100&q=${encodeURIComponent('status:"In progress",Review')}`).then((l) => l.filter((i) => i.content?.repository_url).map((i) => idOf(i.content)), (e) => { boardIsPublic = !e.message.endsWith('404'); return boardIsPublic ? working : []; });
+    }
+    const asked = { ...data?.asked }, links = { ...LINKS };
+    for (const id in asked) links[id] = asked[id].links;
+    const next = {
+      at: Date.now(), links, asked, working, boardAt,
+      issues: issues.filter((i) => !['not_planned', 'duplicate'].includes(i.state_reason)).map((i) => ({ id: idOf(i), url: i.html_url, title: i.title, labels: i.labels.map((l) => l.name), login: i.assignees[0]?.login, stage: i.milestone?.title ?? 'No stage yet', due: i.milestone?.due_on, closed: i.closed_at, waiting: i.issue_dependencies_summary?.blocked_by ?? 0, before: i.issue_dependencies_summary?.total_blocked_by ?? 0 })),
+      pulls: pulls.map((p) => ({ url: p.html_url, title: p.title, login: p.user.login, since: p.created_at, draft: p.draft, cards: cardsIn(p.body, repo(p)) })),
+    };
+    const open = new Set(next.issues.filter((i) => !i.closed).map((i) => i.id));
+    const count = (i) => `${i.before}/${i.waiting}`;
+    const changed = next.issues.filter((i) => { const known = links[i.id] ?? []; return asked[i.id]?.count !== count(i) && `${known.length}/${known.filter((id) => open.has(id)).length}` !== count(i); });
+    // shortcut: 10 cards each time, because GitHub gives only 60 answers an hour to someone who isn't signed in.
+    for (const i of changed.slice(0, 10)) {
+      const [r, n] = i.id.split('#');
+      try { links[i.id] = (await get(`repos/${ORG}/horizon-${r}/issues/${n}/dependencies/blocked_by?per_page=100`)).map(idOf); } catch { break; }
+      asked[i.id] = { count: count(i), links: links[i.id] };
+    }
+    return next;
+  }
+
+  const tile = (c) => `<button type="button" class="tile ${c.state}" data-id="${esc(c.id)}" aria-pressed="false" aria-label="${esc(c.title)}: ${STATES[c.state]}">${icon(c.state)}<span class="tip">${esc(c.title)}</span></button>`;
+
+  function draw() {
+    cards = plan(data);
+    const order = Object.keys(STATES), done = cards.filter((c) => c.state === 'done');
+    const byState = (a, b) => order.indexOf(a.state) - order.indexOf(b.state);
+    const needed = cards.filter((c) => !c.closed && c.frees.size).sort((a, b) => b.frees.size - a.frees.size || byState(a, b));
+    const first = needed.find((c) => c.state === 'ready' || c.state === 'now');
+    $('title').textContent = `${done.length} of ${cards.length} cards are done`;
+    $('next').innerHTML = first ? `Most needed now: ${link(first)} (${esc(first.owner)}). ${wait(first.frees.size)} for it.` : '';
+
+    $('legend').innerHTML = order.map((s) => { const n = cards.filter((c) => c.state === s).length; return n ? `<li><span class="tile ${s}">${icon(s)}</span><span><b>${n}</b> ${STATES[s].toLowerCase()}</span></li>` : ''; }).join('');
+
+    const stages = [...new Set(cards.map((c) => c.stage))].sort();
+    $('team').style.setProperty('--n', stages.length);
+    $('team').innerHTML = `<div class="row stages"><span></span>${stages.map((s) => {
+      const all = cards.filter((c) => c.stage === s), n = all.filter((c) => c.closed).length, due = all[0].due;
+      return `<div><b>${esc(s)}</b><span>${n} of ${all.length} done${due ? `, due ${when(due, { day: 'numeric', month: 'long' })}` : ''}</span><i class="bar" style="--p:${n / all.length}"></i></div>`;
+    }).join('')}</div>` + PEOPLE.map((p) => {
+      const mine = cards.filter((c) => c.owner === p.name).sort(byState), is = (...s) => mine.filter((c) => s.includes(c.state));
+      if (!mine.length) return '';
+      const free = is('now', 'ready').length, held = is('blocked'), all = is('done').length;
+      return `<section class="row"><div class="who"><span class="face" style="background:${p.face[0]};color:${p.face[1]}" aria-hidden="true">${p.labels.length ? p.name.split(' ').map((w) => w[0]).join('') : '?'}</span><div><h3>${p.name}</h3><p>${p.part}</p><p><b>${all} of ${mine.length}</b> done</p></div></div>
+        ${stages.map((s) => `<div class="cell"><span>${esc(s.split(' ')[0])}</span>${mine.filter((c) => c.stage === s).map(tile).join('')}</div>`).join('')}
+        <p class="say">${!p.labels.length ? 'Who takes them?' : free ? `<span class="free">${icon('ready')}Can work on ${some(free)} now</span>` : all < mine.length ? `<span class="held">${icon('blocked')}Blocked</span>` : `<span class="free">${icon('done')}All done</span>`}${held.length ? `<span>${wait(held.length)} for ${names(held.flatMap((c) => c.heldBy.map((b) => b.owner)))}</span>` : ''}</p></section>`;
+    }).join('');
+
+    const pairs = PEOPLE.flatMap((a) => PEOPLE.map((b) => ({ a: a.name, b: b.name, held: cards.filter((c) => c.owner === a.name && c.state === 'blocked' && c.heldBy.some((x) => x.owner === b.name)) }))).filter((p) => p.held.length).sort((x, y) => y.held.length - x.held.length);
+    $('waits').innerHTML = data.pulls.filter((p) => !p.draft).map((p) => `<p><b>${esc(nameOf(p.login) ?? p.login)}</b> waits for a review of <a href="${esc(p.url)}">${esc(p.title)}</a>, since ${day(p.since)}</p>`).join('') + pairs.map(({ a, b, held }) => {
+      const from = (c) => c.heldBy.filter((x) => x.owner === b), start = held.flatMap(from).sort((x, y) => x.stage.localeCompare(y.stage) || y.frees.size - x.frees.size)[0];
+      return `<details><summary><span><b>${a}</b> waits for <b>${b}</b></span><span>${some(held.length)}</span>${icon('down')}<small>Needed first: ${esc(start.title)}</small></summary><ul>${held.map((c) => `<li>${link(c)} needs ${names(from(c).map(link))}</li>`).join('')}</ul></details>`;
+    }).join('') || '<p>Nobody waits for anyone.</p>';
+
+    $('steps').innerHTML = needed.slice(0, 6).map((c) => `<li><span>${link(c)}<small>${esc(c.owner)}, ${STATES[c.state].toLowerCase()}</small></span><b>${c.frees.size}</b><i class="bar" style="--p:${c.frees.size / needed[0].frees.size}"></i></li>`).join('') || '<li>No card waits for another one.</li>';
+
+    const days = Map.groupBy(done.sort((a, b) => b.closed.localeCompare(a.closed)), (c) => day(c.closed));
+    $('news').innerHTML = '<h2>What was finished, day by day</h2>' + [...days].map(([d, list]) => `<h3>${d}</h3><ul>${[...Map.groupBy(list, (c) => c.owner)].map(([who, l]) => `<li>${l.length > 3 ? `<details><summary><span><b>${who}</b> finished ${some(l.length)}</span>${icon('down')}</summary><ul>${l.map((c) => `<li>${link(c)}</li>`).join('')}</ul></details>` : `<b>${who}</b> finished ${names(l.map(link))}`}</li>`).join('')}</ul>`).join('');
+    document.querySelector('main').hidden = false;
+    pick(picked);
+  }
+
+  function pick(id) {
+    const c = cards.find((x) => x.id === id), box = $('card');
+    picked = c?.id;
+    for (const t of document.querySelectorAll('button.tile')) {
+      const x = cards.find((y) => y.id === t.dataset.id);
+      t.setAttribute('aria-pressed', x === c);
+      t.classList.toggle('off', !!c && x !== c && !c.chain.has(x) && !c.frees.has(x));
+      if (c && x === c) t.scrollIntoView({ block: 'nearest' });
+    }
+    box.hidden = !c;
+    if (!c) return;
+    const list = (l) => names(l.map((x) => `${link(x)} (${esc(x.owner)})`));
+    box.innerHTML = `<header><span class="tile ${c.state}">${icon(c.state)}</span><div><h3>${link(c)}</h3><p>${esc(c.owner)}, ${esc(c.stage)}. ${STATES[c.state]}.</p></div><button type="button" id="close" aria-label="Close">${icon('x')}</button></header>
+      ${c.needs.length ? `<p><b>Waits for:</b> ${list(c.needs)}</p>` : ''}${c.after.length ? `<p><b>${wait(c.frees.size)} for this one,</b> first: ${list(c.after)}</p>` : ''}`;
+  }
+
+  async function refresh() {
+    const same = (a) => JSON.stringify({ ...a, at: 0, boardAt: 0 }), before = data;
+    try { data = await read(); $('checked').textContent = `Checked on GitHub at ${when(data.at, { hour: '2-digit', minute: '2-digit' })}, and again every minute.`; }
+    catch (e) {
+      console.warn(e);
+      $('checked').textContent = data ? `GitHub did not answer. This is how it looked on ${when(data.at, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.` : `GitHub did not answer, so there is nothing to show yet. The page tries again in a minute.`;
+      return;
+    }
+    try { localStorage.horizonTimeline = JSON.stringify(data); } catch { /* the next visit starts empty */ }
+    if (same(before) === same(data)) return;
+    const inCard = $('card').contains(document.activeElement), focus = document.activeElement?.dataset?.id;
+    draw();
+    (inCard ? $('card').querySelector('a') : document.querySelector(`button[data-id="${focus}"]`))?.focus({ preventScroll: true });
+  }
+
+  const close = () => { const t = document.querySelector('button[aria-pressed=true]'); pick(); t?.focus({ preventScroll: true }); };
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('button.tile, #close');
+    if (!t) return;
+    if (t.id === 'close' || t.dataset.id === picked) return close();
+    pick(t.dataset.id);
+    if (!e.detail) $('card').querySelector('a').focus(); // pressed with the keyboard
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !(Date.now() - data?.at < 60000)) refresh(); });
+  // Every open page asks at the start of the same minute, so everyone sees a change at the same moment.
+  // shortcut: GitHub answers 10 searches a minute for each network, so for 10 open pages there, or 5 when there are more than 100 cards.
+  const nextMinute = () => setTimeout(() => { if (!document.hidden) refresh(); nextMinute(); }, 60000 - Date.now() % 60000);
+  nextMinute();
+
+  const sky = SKIES[Math.round(new Date().getHours() / 3) % 8].split(' ');
+  ['--top', '--mid', '--low'].forEach((v, i) => document.documentElement.style.setProperty(v, '#' + sky[i]));
+  if (data) draw();
+  refresh();
+}
+</script>
+</body>
+</html>
