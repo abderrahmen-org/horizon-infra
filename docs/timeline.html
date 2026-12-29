@@ -48,7 +48,6 @@ main > div { margin-top: 48px; padding-top: 36px; border-top: 1px solid var(--li
 .ready { color: var(--cobalt); background: #fff; box-shadow: inset 0 0 0 2px; }
 .later { color: var(--slate); background: var(--line); }
 .blocked { color: var(--wine); background: var(--rose); }
-button.tile { scroll-margin: 16px 0 300px; } /* keeps the pressed square above the panel */
 button.tile:hover { z-index: 1; filter: brightness(.94); }
 button.tile[aria-pressed=true] { outline: 3px solid var(--ink); outline-offset: 2px; }
 .off { opacity: .22; }
@@ -303,19 +302,22 @@ function plan({ issues, pulls, working, links }) {
   }
 
   function pick(id) {
-    const c = cards.find((x) => x.id === id), box = $('card');
+    const c = cards.find((x) => x.id === id), box = $('card'), before = picked;
     picked = c?.id;
     for (const t of document.querySelectorAll('button.tile')) {
       const x = cards.find((y) => y.id === t.dataset.id);
       t.setAttribute('aria-pressed', x === c);
       t.classList.toggle('off', !!c && x !== c && !c.chain.has(x) && !c.frees.has(x));
-      if (c && x === c) t.scrollIntoView({ block: 'nearest' });
     }
     box.hidden = !c;
     if (!c) return;
     const list = (l) => names(l.map((x) => `${link(x)} (${esc(x.owner)})`));
     box.innerHTML = `<header><span class="tile ${c.state}">${icon(c.state)}</span><div><h3>${link(c)}</h3><p>${esc(c.owner)}, ${esc(c.stage)}. ${STATES[c.state]}.</p></div><button type="button" id="close" aria-label="Close">${icon('x')}</button></header>
       ${c.needs.length ? `<p><b>Waits for:</b> ${list(c.needs)}</p>` : ''}${c.after.length ? `<p><b>${wait(c.frees.size)} for this one,</b> first: ${list(c.after)}</p>` : ''}`;
+    if (c.id === before) return; // an update does not move the page
+    const square = document.querySelector('button.tile[aria-pressed=true]');
+    square.style.scrollMargin = `16px 0 ${box.offsetHeight + 32}px`; // stays in sight above the panel
+    square.scrollIntoView({ block: 'nearest' });
   }
 
   async function refresh() {
