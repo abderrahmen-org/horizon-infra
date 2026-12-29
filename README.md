@@ -16,6 +16,7 @@ How we run Horizon, our university social network, and the documents we all work
 - [API.md](docs/API.md): how the apps and the services talk to each other
 - [DESIGN.md](docs/DESIGN.md): how the web app and the mobile app look
 - [Our board](https://github.com/orgs/abderrahmen-org/projects/1): every task and who is on it
+- [Our timeline](https://abderrahmen-org.github.io/horizon-infra/timeline): how far we are, who is blocked and who waits for whom
 
 ## Run everything
 
