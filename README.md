@@ -84,3 +84,21 @@ kubectl -n horizon rollout restart deployment user-service post-service feed-ser
 This names our four services and leaves Redis alone, because Redis forgets who signed out when it restarts.
 
 `minikube stop` keeps the data. `minikube delete` deletes the cluster and the data.
+
+## How a change gets into `main`
+
+In all six repos, a change only gets into `main` through a pull request, with one approval from a teammate and a green `test` check. Nobody can push straight to `main`. When no teammate answers, the owner of the organization can still merge a pull request.
+
+GitHub checks this with the rule in [protect-main.json](.github/protect-main.json). You can see it on [the rules page](https://github.com/abderrahmen-org/horizon-infra/rules) of each repo. The owner switched it on with the [GitHub CLI](https://cli.github.com/):
+
+```bash
+for r in infra user-service post-service feed-service web-app mobile-app; do gh api --method POST repos/abderrahmen-org/horizon-$r/rulesets --input .github/protect-main.json --silent; done
+```
+
+After a change in the file, the owner replaces the rule in each repo. `gh ruleset list --repo abderrahmen-org/horizon-infra` shows its ID for this command:
+
+```bash
+gh api --method PUT repos/abderrahmen-org/horizon-infra/rulesets/ID --input .github/protect-main.json --silent
+```
+
+The rule waits for a check called `test`, so keep that name in every `ci.yml`.
